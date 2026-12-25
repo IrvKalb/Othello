@@ -17,7 +17,7 @@ import pygwidgets
 import pyghelpers
 
 
-DATA_FILE_NAME = 'Settings.txt'
+DATA_FILE_NAME = OTHELLO_FOLDER + 'Settings.txt'
 
 class SceneChoose(pyghelpers.Scene):
     def __init__(self, window):

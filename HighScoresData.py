@@ -34,15 +34,11 @@ class HighScoresData():
             HUMAN_HUMAN: N_HIGH_SCORES * [['--',  '--', '--', '--']],
         }
 
-        othelloFolder = pygame.system.get_pref_path('FurryPants', 'Othello')
-
-        if not os.path.isdir(othelloFolder):
-            mkdir(othelloFolder)
-        self.oScoresFilePath = othelloFolder + SCORES_FILENAME
+        self.scoresFilePath = OTHELLO_FOLDER + SCORES_FILENAME
 
         # Try to open and load the scores from the data file
         try:
-            fileHandle = open(self.oScoresFilePath, 'r')
+            fileHandle = open(self.scoresFilePath, 'r')
         except FileNotFoundError:  # no file, set to blank scores and save
             self.resetAll()
         else:
@@ -74,7 +70,7 @@ class HighScoresData():
             if newWinLosePct > thisWinLossPct:
                 # Insert into proper place, remove last entry
                 oDateTime = datetime.now()
-                formattedDate = oDateTime.strftime("%m-%d-%y")
+                formattedDate = oDateTime.strftime("%Y-%m-%d")
                 levelDataList.insert(index, [str(newHighWinScore), str(newHighLoseScore), name, formattedDate])
                 levelDataList.pop(N_HIGH_SCORES)
                 placeFound = True
@@ -96,7 +92,7 @@ class HighScoresData():
 
     def saveScores(self):
         scoresAsJson = json.dumps(self.scoresDict)
-        fileHandle = open(self.oScoresFilePath, 'w')
+        fileHandle = open(self.scoresFilePath, 'w')
         fileHandle.write(scoresAsJson)
         fileHandle.close()
 

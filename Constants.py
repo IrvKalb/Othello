@@ -4,11 +4,12 @@
 
 import math
 import pygame
+import os
 
 # For development only:
 global gRandomizeEqualMoves
 gRandomizeEqualMoves = True  ### FOR TESTING REPEATABILITY  EVENTUALLY SET TO True ###
-gEnableMinimaxDebugOutput = False  ### FOR TESTING: EVENTUALLY SET TO False ###
+gEnableMinimaxDebugOutput = False  ### FOR TESTING: (detailed output) EVENTUALLY SET TO False ###
 
 #global gUseAlphaBeta
 #gUseAlphaBeta = False  ### FOR TESTING REPEATABILITY  EVENTUALLY SET TO True ###
@@ -121,6 +122,12 @@ STATS_WIDTH = 288
 
 BLACKISH = (1 , 1, 1)
 GREENISH = (1, 128, 1)
+
+OTHELLO_FOLDER = pygame.system.get_pref_path('FurryPants', 'Othello')
+if not os.path.isdir(OTHELLO_FOLDER):
+    os.mkdir(OTHELLO_FOLDER)
+
+LOG_WRITER_REF = 'reference to log writer object'
 
 ### EXPERIMENTAL - no longer used
 

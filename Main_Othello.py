@@ -4,7 +4,8 @@
 # This is a small main program that instantiates all the Scenes and a Scene Manager
 # and then hands control over to the Scene Manager.
 
-#   Free download of my key packages (used in this project) from my github account:
+#   Free download of the latest version of my key packages (used in this project)
+#   from my github account:
 #         https://github.com/IrvKalb/pygwidgets
 #         https://github.com/IrvKalb/pyghelpers
 #   Documentation is available at:
@@ -43,7 +44,7 @@ def main():
 	# Instantiate all scenes and store them into a dictionary
 	scenesDict = {SCENE_CHOOSE: SceneChoose(window),
 	                     SCENE_HIGH_SCORES: SceneHighScores(window),
-	                     SCENE_PLAY: ScenePlay(window),
+			             SCENE_PLAY: ScenePlay(window),
 	                     SCENE_RULES: SceneRules(window),
 	                     SCENE_ABOUT: SceneAbout(window)}
 

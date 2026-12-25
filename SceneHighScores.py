@@ -11,6 +11,7 @@ import pyghelpers
 from Dialogs import *
 from pygame.locals import *
 from HighScoresData import *
+from BoardFunctions import *
 from datetime import datetime
 
 class SceneHighScores(pyghelpers.Scene):
@@ -20,7 +21,7 @@ class SceneHighScores(pyghelpers.Scene):
 
         #fontNamex='fonts/Idigital-Medium.otf',
         self.oTitle = pygwidgets.DisplayText(self.window, (0, 45),
-                                                   'High Scores', justified='center', width=STATS_WIDTH + PLAYABLE_AREA_WIDTH,
+                                                   "Winning High Scores", justified='center', width=STATS_WIDTH + PLAYABLE_AREA_WIDTH,
                                                    fontSize=44, fontName='Helvetica',
                                                    textColor=BLACKISH)
 
@@ -28,25 +29,40 @@ class SceneHighScores(pyghelpers.Scene):
 
         self.oBlackToWhite = pygwidgets.Image(self.window, (140, 630), 'images/HighScoresImages/whiteToBlack.png')
 
-        self.oScoresWinnerField = pygwidgets.DisplayText(self.window,(160, 293), '',
+        self.oScoresWinnerField = pygwidgets.DisplayText(self.window,(155, 270), '',
                                                   textColor=BLACKISH, fontSize=28, fontName='Helvetica',
                                                   width=40, justified='right')
-        self.oTo = pygwidgets.DisplayText(self.window,(205, 293),  value=(10 * 'to\r'),
+        self.oTo = pygwidgets.DisplayText(self.window,(200, 270),  value=(10 * 'to\r'),
                                                     textColor=BLACKISH, fontSize=28, fontName='Helvetica',
                                                     width=30, justified='right')
         
-        self.oScoresLoserField = pygwidgets.DisplayText(self.window,(235, 293), '',
+        self.oScoresLoserField = pygwidgets.DisplayText(self.window,(230, 270), '',
                                                   textColor=BLACKISH, fontSize=28, fontName='Helvetica',
                                                   width=40, justified='right')
 
-        self.oNamesField = pygwidgets.DisplayText(self.window, (305, 293), '',
+        self.oNamesField = pygwidgets.DisplayText(self.window, (295, 270), '',
                                                  textColor=BLACKISH, fontSize=28, fontName='Helvetica',
                                                  width=380, justified='left')
 
-        self.oDateField = pygwidgets.DisplayText(self.window, (690, 293), '',
+        self.oDateField = pygwidgets.DisplayText(self.window, (690, 270), '',
                                                  textColor=BLACKISH, fontSize=28, fontName='Helvetica',
-                                                 width=120, justified='right')
+                                                 width=146, justified='right')
 
+        self.resetLevelButton = pygwidgets.CustomButton(self.window,
+                                                 (275, 542),
+                                                up='images/buttons/resetLevelUp.png',
+                                                 down='images/buttons/resetLevelDown.png',
+                                                 over='images/buttons/resetLevelOver.png',
+                                                 #disabled='images/buttons/resetLevelDisabled.png'
+                                                 )
+
+        self.resetAllButton = pygwidgets.CustomButton(self.window,
+                                                 (540, 542),
+                                                up='images/buttons/resetAllUp.png',
+                                                down='images/buttons/resetAllDown.png',
+                                                over='images/buttons/resetAllOver.png',
+                                                # disabled='images/buttons/resetAllDisabled.png'
+                                                 )
 
         self.backButton = pygwidgets.CustomButton(self.window,
                                                  (5, 720),
@@ -56,41 +72,31 @@ class SceneHighScores(pyghelpers.Scene):
                                                  disabled='images/buttons/backDisabled.png',
                                                   enterToActivate=True)
 
-        self.resetLevelButton = pygwidgets.CustomButton(self.window,
-                                                 (275, 720),
-                                                up='images/buttons/resetLevelUp.png',
-                                                 down='images/buttons/resetLevelDown.png',
-                                                 over='images/buttons/resetLevelOver.png',
-                                                 #disabled='images/buttons/resetLevelDisabled.png'
-                                                 )
-
-        self.resetAllButton = pygwidgets.CustomButton(self.window,
-                                                 (540, 720),
-                                                up='images/buttons/resetAllUp.png',
-                                                down='images/buttons/resetAllDown.png',
-                                                over='images/buttons/resetAllOver.png',
-                                                # disabled='images/buttons/resetAllDisabled.png'
-                                                 )
+        self.writeLogButton = pygwidgets.CustomButton(window, (415, 720),
+                                                  up='images/buttons/writeLogUp.png',
+                                                  over='images/buttons/writeLogOver.png',
+                                                  down='images/buttons/writeLogDown.png',
+                                                  disabled='images/buttons/writeLogDisabled.png')
 
         self.quitButton = pygwidgets.CustomButton(window, (830, 720),
                                                   up='images/buttons/quitUp.png',
                                                   over='images/buttons/quitOver.png',
                                                   down='images/buttons/quitDown.png')
 
-        self.oBeginner = pygwidgets.CustomRadioButton(window, (150, 190), 'Level',
+        self.oBeginner = pygwidgets.CustomRadioButton(window, (145, 190), 'Level',
                                                       'images/highScoresImages/beginnerOn.png',
                                                       'images/highScoresImages/beginnerOff.png',
                                                        value=True)
-        self.oAmateur = pygwidgets.CustomRadioButton(window, (290, 190), 'Level',
+        self.oAmateur = pygwidgets.CustomRadioButton(window, (285, 190), 'Level',
                                                     'images/highScoresImages/amateurOn.png',
                                                     'images/highScoresImages/amateurOff.png')
-        self.oAverage = pygwidgets.CustomRadioButton(window, (430, 190), 'Level',
+        self.oAverage = pygwidgets.CustomRadioButton(window, (425, 190), 'Level',
                                                     'images/highScoresImages/averageOn.png',
                                                     'images/highScoresImages/averageOff.png')
-        self.oExpert = pygwidgets.CustomRadioButton(window, (570, 190), 'Level',
+        self.oExpert = pygwidgets.CustomRadioButton(window, (565, 190), 'Level',
                                                  'images/highScoresImages/expertOn.png',
                                                  'images/highScoresImages/expertOff.png')
-        self.oHumans = pygwidgets.CustomRadioButton(window, (710, 190), 'Level',
+        self.oHumans = pygwidgets.CustomRadioButton(window, (715, 190), 'Level',
                                                  'images/highScoresImages/humansOn.png',
                                                  'images/highScoresImages/humansOff.png')
 
@@ -98,9 +104,10 @@ class SceneHighScores(pyghelpers.Scene):
         self.showData()
 
     def enter(self, dataDict):
-        # This can be called two different ways:
+        # This scene can be navigated to in two different ways:
         # The dataDict always contains the scene to return to and the currentLevel
-        # If the scene to return to is the Play scene, then the dataDict also contains the new high score and low score
+        # If the scene to return to is the Play scene, then the dataDict also contains:
+        # the 'add' which is True or False, the black and white score, and the winner color
         self.returnScene = dataDict['returnScene']
         self.level = dataDict['level']
         if self.level == COMPUTER_LEVEL_BEGINNER:
@@ -114,27 +121,42 @@ class SceneHighScores(pyghelpers.Scene):
         elif self.level == HUMAN_HUMAN:
             self.oHumans.setSelectedRadioButton()
 
-        if self.returnScene == SCENE_PLAY:  # Record high score, if it is a new high
-            newScoreWinValue = dataDict['blackScore']
-            newScoreLoseValue = dataDict['whiteScore']
-            if self.level == HUMAN_HUMAN:
-                winningColor = 'black'
-                if newScoreLoseValue > newScoreWinValue:  # Must switch values
-                    newScoreWinValue, newScoreLoseValue = newScoreLoseValue, newScoreWinValue
-                    winningColor = 'white'
 
-            highestScore, lowestScore = self.oHighScoresData.getHighestAndLowestScore(self.level)
-            if newScoreWinValue > lowestScore:
-                # We have a new high score sent in from the Play scene
+        if self.returnScene == SCENE_CHOOSE:
+            self.writeLogButton.disable()
+        else:     # Coming from the Play Scene.
+            self.gameMovesList = dataDict['gameMovesList']
+            self.blackScore = dataDict['blackScore']
+            self.whiteScore = dataDict['whiteScore']
+            self.winnerColor = dataDict['winnerColor']
+            self.newHigh = dataDict['new high']  # True or False
+            if not self.newHigh:
+                 self.writeLogButton.disable()
+
+            else:  # Record new high
+                self.writeLogButton.enable()
+
+                if self.level == HUMAN_HUMAN:
+                    if self.winnerColor == 'BLACK':
+                        self.winningScore = self.blackScore
+                        self.losingScore = self.whiteScore
+                    else:  # switch winner and loser scores for display purposes
+                        self.winningScore = self.whiteScore
+                        self.losingScore = self.blackScore
+
+                else:  # HUMAN vs COMPUTER
+                    self.winningScore = self.blackScore
+                    self.losingScore = self.whiteScore
+
                 self.showData()
                 self.draw()  # draw before showing dialog
+
                 if self.level == HUMAN_HUMAN:
-                    dialogQuestion = (f"To record {winningColor}'s winning score of " +
-                                         str(newScoreWinValue) + ' to ' + str(newScoreLoseValue) + ',\n' +
+                    dialogQuestion = (f"To record {self.winnerColor}'s winning score of {self.winningScore} to {self.losingScore},\n" +
                                          'please enter the name of the winning player:')
-                else:
-                    dialogQuestion = ('To record your score of ' +
-                                         str(newScoreWinValue) + ' to ' + str(newScoreLoseValue) + ',\n' +
+
+                else:  # HUMAN vs COMPUTER
+                    dialogQuestion = (f'To record your score of {self.winningScore}  to {self.losingScore},\n' +
                                          'please enter your name:')
                 playerName = showCustomAnswerDialog(self.window,
                                                                             dialogQuestion, 'add', 'noThanks',
@@ -143,13 +165,13 @@ class SceneHighScores(pyghelpers.Scene):
                     # Add user and score to high scores
                     if playerName == '':
                         playerName = 'Anonymous'
-                    self.oHighScoresData.addHighScore(self.level, newScoreWinValue, newScoreLoseValue, playerName)
+                    self.oHighScoresData.addHighScore(self.level, self.winningScore, self.losingScore, playerName)
 
         # Show all the data for the current level
         self.showData()
 
     def showData(self):
-        # Get the scores, names, and times and show them in three fields
+        # Get the scores, names, and date and show them in the fields
         winScoresList, loseScoresList, namesList, datesList = self.oHighScoresData.getData(self.level)
         self.oScoresWinnerField.setValue(winScoresList)
         self.oScoresLoserField.setValue(loseScoresList)
@@ -166,15 +188,19 @@ class SceneHighScores(pyghelpers.Scene):
             elif self.backButton.handleEvent(event):
                 self.goToScene(self.returnScene)
 
+            elif self.writeLogButton.handleEvent(event):
+                self.writeLogButton.disable()  # Only allow to write the log file once per game
+                self.writeLogFile(self.blackScore, self.whiteScore, self.winnerColor)
+
             elif self.resetLevelButton.handleEvent(event):
-                dialogText = 'Are you sure you want to\nRESET the HIGH SCORES for this level?'
+                dialogText = 'Are you sure you want to\nreset the HIGH SCORES for this level?'
                 confirmed = showCustomYesNoDialog(self.window, dialogText, 'ok', 'cancel')
                 if confirmed:
                     self.oHighScoresData.resetLevel(self.level)
                     self.showData()
 
             elif self.resetAllButton.handleEvent(event):
-                dialogText = 'Are you sure you want to\nRESET ALL the HIGH SCORES?'
+                dialogText = 'Are you sure you want to\nreset ALL the HIGH SCORES?'
                 confirmed = showCustomYesNoDialog(self.window, dialogText, 'ok', 'cancel')
                 if confirmed:
                     self.oHighScoresData.resetAll()
@@ -200,7 +226,6 @@ class SceneHighScores(pyghelpers.Scene):
                 self.level = HUMAN_HUMAN
                 self.showData()
 
-
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE or event.key == K_q:
                     self.quit()
@@ -208,9 +233,61 @@ class SceneHighScores(pyghelpers.Scene):
                 if event.key == pygame.K_p:
                     self.goToScene(SCENE_PLAY)
 
+
+    # Write out all relevant information about the game that was just played
+    def writeLogFile(self, nBlacks, nWhites, winningColor):
+        fullDateTime = datetime.now()
+        formattedDate = fullDateTime.strftime("%Y-%m-%d")
+        formattedTime = fullDateTime.strftime("%H:%M")
+        outputText = f'Log of game played at {formattedTime} on {formattedDate}  \n\n'
+        if self.level == HUMAN_HUMAN:
+            outputText = outputText + 'Game Type:  Human vs Human \n\n'
+        else:
+            outputText = outputText + 'Game Type:  Human vs Computer \n'
+            outputText = outputText + f'Difficulty Level:  {self.level} \n\n'
+
+        # Starting tokens
+        outputText = outputText + 'Black:  E4\n' + 'White:  D4\n' + 'Black:  D5\n' + 'White:  E5\n' + '--------------\n'
+        for move in self.gameMovesList:
+            turn, row, col = move  # unpack three values
+            if turn == WHITE:
+                color = 'White:  '
+            else:
+                color = 'Black:  '
+            move = color + rowColToGameCoords(row, col) + '\n'
+            outputText = outputText + move
+
+
+        if winningColor == 'BLACK':
+            result = f'Black won with a score of {nBlacks} to {nWhites}    '
+        elif winningColor == 'WHITE':
+            result = f'White won with a score of {nWhites} to {nBlacks}    '
+        else:
+            result = f'It was a tie with a score of {nBlacks} to {nWhites}    '
+
+        outputText = outputText + '\n\n' + result
+
+        # Write out to file
+        baseName = 'OthelloLog_'
+        counter = 0
+        # Find the first file name OthelloLog_XX that doesn't exist yet
+        while True:
+            fullFileName = baseName + str(counter) + '.txt'
+            if fileExists(fullFileName):
+                counter = counter + 1  # exists, skip
+            else:
+                writeFile(fullFileName, outputText)
+                break
+
+        dialogText = ('The game history has been written as ' + fullFileName + '\n' +
+                      '(Please be sure to delete any unneeded log files.)')
+
+        dontCare = showCustomYesNoDialog(self.window, dialogText, baseYes='OK',
+                                         baseNo=None, locX=200, locY=300)
+
     def draw(self):
         self.window.fill(GREENISH)
-        pygame.draw.rect(self.window, (246, 247, 251), (150, 260, 699, 350))
+        pygame.draw.rect(self.window, (246, 247, 251), (145, 260, 709, 355))
         self.oWhiteToBlack.draw()
         self.oBlackToWhite.draw()
         self.oTitle.draw()
@@ -225,10 +302,11 @@ class SceneHighScores(pyghelpers.Scene):
         self.oScoresLoserField.draw()
         self.oNamesField.draw()
         self.oDateField.draw()
-
-        self.quitButton.draw()
         self.resetLevelButton.draw()
         self.resetAllButton.draw()
+
+        self.quitButton.draw()
+        self.writeLogButton.draw()
         self.backButton.draw()
 
     def respond(self, dataDict):

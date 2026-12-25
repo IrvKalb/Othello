@@ -14,8 +14,6 @@ import sys
 from Constants import *
 from BoardFunctions import *
 from Dialogs import *
-from LogWriter import *
-#from Minimax import startMiniMax
 import pygame
 import pygwidgets
 import pyghelpers
@@ -161,9 +159,9 @@ class View():
         else:
             self.oCircularArrow.rotate(10)
 
-    def showScores(self, whiteScore, blackScore):
-        self.whiteScore.setText(whiteScore)
+    def showScores(self, blackScore, whiteScore):
         self.blackScore.setText(blackScore)
+        self.whiteScore.setText(whiteScore)
 
     def draw(self):
         # Draw the board and all the tokens
@@ -271,6 +269,9 @@ class Model():
     def setPieceInGameBoard(self, row, col, color):
         self.gameBoard[row][col] = color
 
+    def getPieceInGameBoard(self, row, col):
+        return self.gameBoard[row][col]
+
     def setTurn(self, whoseTurn):
         self.turn = whoseTurn
 
@@ -314,20 +315,17 @@ class ScenePlay(pyghelpers.Scene):
                                                 over='images/buttons/backOver.png',
                                                 down='images/buttons/backDown.png',
                                                 disabled='images/buttons/backDisabled.png')
-        self.restartButton = pygwidgets.CustomButton(self.window, (275, 720),
-                                                up='images/buttons/restartUp.png',
-                                                over='images/buttons/restartOver.png',
-                                                down='images/buttons/restartDown.png',
-                                                disabled='images/buttons/restartDisabled.png')
-        self.writeLogButton = pygwidgets.CustomButton(window, (540, 720),
-                                                  up='images/buttons/writeLogUp.png',
-                                                  over='images/buttons/writeLogOver.png',
-                                                  down='images/buttons/writeLogDown.png',
-                                                  disabled='images/buttons/writeLogDisabled.png')
+        self.newGameButton = pygwidgets.CustomButton(self.window, (415, 720),
+                                                up='images/buttons/newGameUp.png',
+                                                over='images/buttons/newGameOver.png',
+                                                down='images/buttons/newGameDown.png',
+                                                disabled='images/buttons/newGameDisabled.png')
+
         self.quitButton = pygwidgets.CustomButton(window, (830, 720),
                                                   up='images/buttons/quitUp.png',
                                                   over='images/buttons/quitOver.png',
                                                   down='images/buttons/quitDown.png')
+        
         self.whiteScoreRect = pygame.Rect(866, 10, 128, 74)
 
         self.soundBuzz = pygwidgets.SoundEffect('sounds/buzz.wav')
@@ -343,7 +341,7 @@ class ScenePlay(pyghelpers.Scene):
         self.oView = View(WINDOW_WIDTH, WINDOW_HEIGHT)  # create the view
         self.oModel = Model()  # create the model
         self.multiProcessQueue = multiprocessing.Manager().Queue()
-        self.oLogWriter = LogWriter(window)
+        self.gameMovesList = []  # list of moves taken in the game (for logging)
 
         self.state = STATE_START_MOVE
 
@@ -375,10 +373,7 @@ class ScenePlay(pyghelpers.Scene):
         startingData = self.oModel.startGame()
         self.oView.setBoardData(startingData)
         self.oView.startGame()
-        if self.gameMode == HUMAN_VS_HUMAN:
-            self.oLogWriter.reset(HUMAN_VS_HUMAN)
-        else:
-            self.oLogWriter.reset(self.computerSmartness)
+        self.gameMovesList = []
         self.gameBoard = self.oModel.getGameBoard()
         self.validMoves = getValidMoves(self.gameBoard, BLACK)  # no need to check for zero moves
         self.state = STATE_START_MOVE
@@ -395,12 +390,8 @@ class ScenePlay(pyghelpers.Scene):
                 self.backButton.setIdle()
                 self.goToScene(SCENE_CHOOSE)
 
-            elif self.restartButton.handleEvent(event):
+            elif self.newGameButton.handleEvent(event):
                 self.startGame()   # sets self.turn
-
-            elif self.writeLogButton.handleEvent(event):
-                nWhites, nBlacks = self.oModel.getGameScores()
-                self.oLogWriter.writeFile(nWhites, nBlacks)
 
             elif event.type == pygame.MOUSEBUTTONUP:
                 if (event.button == 4) or (event.button == 5):  # Scroll wheel up or down - ignore
@@ -410,17 +401,36 @@ class ScenePlay(pyghelpers.Scene):
                 elif self.state == STATE_CHOOSING_HUMAN_MOVE:
                     x, y = event.pos
 
-                    # FOR TESTING - hold down SHIFT and click on the white score to force a game over
+                    # FOR TESTING ONLY - hold down SHIFT and click on the white score to force a game over
                     keysList = pygame.key.get_pressed()
                     shiftDown = keysList[pygame.K_LSHIFT] or keysList[pygame.K_RSHIFT]
                     if shiftDown and self.whiteScoreRect.collidepoint(x, y):
-                        bScore = random.randrange(1, 64)
-                        wScore = 64 - bScore
+                        bScore = 0
+                        wScore = 0
+                        for x in range(BOARD_NROWS):
+                            for y in range(BOARD_NCOLS):
+                                current =  self.oModel.getPieceInGameBoard(x, y)
+                                if current == EMPTY:
+                                    if random.randrange(0, 2) == 1:
+                                        self.oModel.setPieceInGameBoard(x, y, BLACK)
+                                        current = BLACK
+                                    else:
+                                        self.oModel.setPieceInGameBoard(x, y, WHITE)
+                                        current = WHITE
+                                self.gameMovesList.append((current, x, y))
+                                if current == BLACK:
+                                    bScore = bScore + 1
+                                else:
+                                    wScore = wScore + 1
+
                         self.oView.showScores(bScore, wScore)
+                        self.oView.draw()
+                        self.draw()
                         pygame.display.update()  # force update
                         self.handleGameOver(bScore, wScore)
+                        self.startGame()
                         return
-                    # FOR TESTING
+                    # FOR TESTING ONLY
 
                     if x < X_MARGIN or x > X_MARGIN + (BOARD_NCOLS * SQUARE_SIZE):
                         #self.soundBuzz.play()    Not on board - just ignore
@@ -439,9 +449,9 @@ class ScenePlay(pyghelpers.Scene):
                         return
 
                     self.gameBoard, self.flipList = self.oModel.makeMove(row, col)
-                    self.oLogWriter.recordMove(self.turn, row, col)
+                    self.gameMovesList.append((self.turn, row, col))
                     whiteScore, blackScore = self.oModel.getGameScores()
-                    self.oView.showScores(whiteScore, blackScore)
+                    self.oView.showScores(blackScore, whiteScore)
                     self.oView.decrementTokenCount()
 
                     #for row in self.gameBoard:
@@ -510,7 +520,7 @@ class ScenePlay(pyghelpers.Scene):
                     dontCare = showCustomYesNoDialog(self.window, theText, baseYes='ok', baseNo=None, locX=200, locY=200)
 
                 whiteScore, blackScore = self.oModel.getGameScores()
-                self.handleGameOver(whiteScore, blackScore)
+                self.handleGameOver(blackScore, whiteScore)
 
             else:
                 print('Unhandled board status', boardStatus)   # for debugging
@@ -518,8 +528,7 @@ class ScenePlay(pyghelpers.Scene):
 
         elif self.state == STATE_COMPUTER_TURN:
             self.backButton.disable()
-            self.restartButton.disable()
-            self.writeLogButton.disable()
+            self.newGameButton.disable()
             onlyOneMove = (len(self.legalMovesList) == 1)
             if (self.computerSmartness == COMPUTER_LEVEL_BEGINNER) or onlyOneMove:
                 # For simple move, pretend to be thinking for a given amount of time
@@ -577,7 +586,7 @@ class ScenePlay(pyghelpers.Scene):
 
         elif self.state == STATE_TAKE_MOVE:
             self.gameBoard, self.flipList = self.oModel.makeMove(self.moveRow, self.moveCol)
-            self.oLogWriter.recordMove(self.turn, self.moveRow, self.moveCol)
+            self.gameMovesList.append((self.turn, self.moveRow, self.moveCol))
             self.oView.decrementTokenCount()
             self.soundComputerBlip.play()
             self.oView.circularArrowShow(False)
@@ -599,7 +608,7 @@ class ScenePlay(pyghelpers.Scene):
             if self.doneFlippingOneToken:   # True if this animation is over
                 self.oModel.setPieceInGameBoard(self.rowToken, self.colToken, self.turn)
                 whiteScore, blackScore = self.oModel.getGameScores()
-                self.oView.showScores(whiteScore, blackScore)
+                self.oView.showScores(blackScore, whiteScore)
 
                 if self.flipList == []:  # Finished all token animations
                     self.gameBoard = self.oModel.getGameBoard()
@@ -607,112 +616,118 @@ class ScenePlay(pyghelpers.Scene):
                     self.state = STATE_START_MOVE
 
             self.backButton.enable()
-            self.restartButton.enable()
-            self.writeLogButton.enable()
+            self.newGameButton.enable()
 
     def playRandomApplauseSound(self):
         applauseSound = random.choice(self.soundApplauseList)
         applauseSound.play()
 
-    def handleGameOver(self, whiteScore, blackScore):
+    def handleGameOver(self, blackScore, whiteScore):
         highScoresDataDict = self.request(SCENE_HIGH_SCORES,
                                           {'requestID': HIGH_SCORES_DATA, 'level': self.level})
         self.highestScore = highScoresDataDict['highestScore']
         self.lowestScore = highScoresDataDict['lowestScore']
 
+
         if self.gameMode == HUMAN_VS_COMPUTER:
             if blackScore > whiteScore:
                 self.oView.setMessageText(f'You win: {blackScore} to {whiteScore}!')
                 self.playRandomApplauseSound()
+                playerWins = True
 
             elif blackScore < whiteScore:
                 self.oView.setMessageText(f'The computer wins: {whiteScore} to {blackScore}!')
                 self.soundComputerWins.play()  # May want to replace this sound
+                playerWins = False
 
             else:  # tie
                 self.oView.setMessageText(f"It's a tie: {blackScore} to {whiteScore}!")
                 self.soundTieGame.play()
+                playerWins = False
 
-            if blackScore > self.lowestScore:
-                self.offerToUpdateHighScores(blackScore, whiteScore, 'BLACK')
+            if playerWins:
+                if blackScore > self.lowestScore:
+                    self.offerToUpdateHighScores(blackScore, whiteScore, 'BLACK')
+                else:
+                    theText = 'You won ... but your score is too low to get on the \nhigh scores list.  Try again.'
+                    ok = showCustomYesNoDialog(self.window, theText, baseYes='ok', baseNo='HighScores', locX=200, locY=200)
+                    if not ok:  # go to high scores, just to show
+                        self.goToScene(SCENE_HIGH_SCORES,
+                                       {'returnScene': SCENE_PLAY, 'level': self.level, 'new high':False,
+                                        'blackScore': blackScore, 'whiteScore': whiteScore,
+                                        'winnerColor': 'BLACK', 'gameMovesList': self.gameMovesList})
             else:
-                theText = 'Your score is too low to get on the high scores list.'
-                dontCare = showCustomYesNoDialog(self.window, theText, baseYes='ok', baseNo=None, locX=200, locY=200)
-
+                theText = ("You did not win, so your score will not be added to the \n" +
+                                 "high scores list.  Give it another try.")
+                ok = showCustomYesNoDialog(self.window, theText, baseYes='ok', baseNo='HighScores', locX=200, locY=200)
+                if not ok:  # go to high scores, just to show
+                    self.goToScene(SCENE_HIGH_SCORES,
+                                   {'returnScene': SCENE_PLAY, 'level': self.level, 'new high': False,
+                                    'blackScore': blackScore, 'whiteScore': whiteScore,
+                                    'winnerColor': 'WHITE', 'gameMovesList': self.gameMovesList})
         else:    # HUMAN_VS_HUMAN:
-            addToHighScores = False
-            if blackScore > whiteScore:
-                self.oView.setMessageText(f'BLACK wins: {blackScore} to {whiteScore}!')
-                if blackScore > self.lowestScore:
-                    addToHighScores = True
-                    winnerColor = 'BLACK'
-                    self.playRandomApplauseSound()
-
-            elif blackScore < whiteScore:
-                self.oView.setMessageText(f'WHITE wins: {whiteScore} to {blackScore}!')
-                if whiteScore > self.lowestScore:
-                    addToHighScores = True
-                    winnerColor = 'WHITE'
-                    self.playRandomApplauseSound()
-
-            else:  # tie
-                self.oView.setMessageText(f"It's a tie: {blackScore} to {whiteScore}!")
-                if blackScore > self.lowestScore:
-                    addToHighScores = True
-                    winnerColor = 'TIE'
+            if blackScore == whiteScore:  # tie
                 self.soundTieGame.play()
-
-            if addToHighScores:
-                self.offerToUpdateHighScores(blackScore, whiteScore, winnerColor)
-            else:
-                theText = "This score is too low to get on the high scores list."
+                theText = f"It was a tie: {blackScore} to {whiteScore}!  \nNeither player gets added to the high scores list."
                 dontCare = showCustomYesNoDialog(self.window, theText, baseYes='ok', baseNo=None, locX=200, locY=200)
+
+            else:  # HUMAN vs COMPUTER
+                if blackScore > whiteScore:
+                    winnerColor = 'BLACK'
+                    self.oView.setMessageText(f'BLACK wins: {blackScore} to {whiteScore}!')
+                    if blackScore > self.lowestScore:
+                        addToHighScores = True
+                        self.playRandomApplauseSound()
+                    else:
+                        addToHighScores = False
+
+                else:   # blackScore < whiteScore:
+                    winnerColor = 'WHITE'
+                    self.oView.setMessageText(f'WHITE wins: {whiteScore} to {blackScore}!')
+                    if whiteScore > self.lowestScore:
+                        addToHighScores = True
+                        self.playRandomApplauseSound()
+                    else:
+                        addToHighScores = False
+
+                if addToHighScores:
+                    self.offerToUpdateHighScores(blackScore, whiteScore, winnerColor)
+                else:
+                    theText = "This score is too low to get on the high scores list."
+                    ok = showCustomYesNoDialog(self.window, theText, baseYes='ok', baseNo='HighScores', locX=200,
+                                               locY=200)
+                    if not ok:  # go to high scores, just to show
+                        self.goToScene(SCENE_HIGH_SCORES,
+                                       {'returnScene': SCENE_PLAY, 'level': self.level, 'new high': False,
+                                        'blackScore': blackScore, 'whiteScore': whiteScore,
+                                        'winnerColor': winnerColor, 'gameMovesList': self.gameMovesList})
 
         self.oView.setTurn(None)  # gray out both score boxes
         self.state = STATE_GAME_OVER
-        self.writeLogButton.enable()
 
     def offerToUpdateHighScores(self, blackScore, whiteScore, winnerColor):
         if self.gameMode == HUMAN_VS_COMPUTER:
-            winnerScore = blackScore
-            loserScore = whiteScore
-            dialogText = 'Congratulations, this score qualifies for the high scores list!'
+            dialogText = 'Congrats, this score qualifies you for the high scores list!'
             dialogText = dialogText + \
                             '\nDo you want add your name to the list?'
-            result = showCustomYesNoDialog(self.window, dialogText, 'yes', 'no')
-
 
         else: # HUMAN_VS_HUMAN
-            if winnerColor == 'TIE':
-                dialogText = 'Congratulations, this tie qualifies for the high scores list!'
-                dialogText = dialogText + \
-                            '\nDo you want add a name to the list?'
-            else:
-                dialogText = f'Yeah, this score qualifies {winnerColor} for the high scores list!'
-                dialogText = dialogText + \
-                            "\nDo you want add the winner's name to the list?"
-            result = showCustomYesNoDialog(self.window, dialogText, 'yes', 'no')
-            if result:  # navigate
-                if winnerColor == 'BLACK':
-                    winnerScore = blackScore
-                    loserScore = whiteScore
-                else: # reverse the scores  (a tie will land here too)
-                    winnerScore = whiteScore
-                    loserScore = blackScore
+            dialogText = f"Congrats, this score qualifies {winnerColor} for the high scores list!\n"
+            dialogText = dialogText + \
+                         "Do you want add the winner's name to the list?"
+        result = showCustomYesNoDialog(self.window, dialogText, 'yes', 'no')
 
         if result:  # navigate
             self.goToScene(SCENE_HIGH_SCORES,
-                           {'returnScene': SCENE_PLAY, 'level': self.level, 'blackScore': winnerScore,
-                            'whiteScore': loserScore})
+                           {'returnScene': SCENE_PLAY, 'level': self.level, 'new high':True,
+                            'blackScore': blackScore, 'whiteScore': whiteScore,
+                            'winnerColor': winnerColor, 'gameMovesList': self.gameMovesList})
 
     def draw(self):
         self.window.fill(BACKGROUND_COLOR)
         self.oView.draw()
-        if self.state == STATE_GAME_OVER:
-            self.oLogWriter.setGameOver()
         self.backButton.draw()
         self.quitButton.draw()
         self.levelText.draw()
-        self.restartButton.draw()
-        self.writeLogButton.draw()
+        self.newGameButton.draw()
 
