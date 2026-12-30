@@ -2,7 +2,7 @@
 #
 # This is where the game play happens
 #
-# This is implemented as a Model-View-Controller style
+# This is implemented using a Model-View-Controller approach
 #
 # - The Controller is a Scene (as defined by pyghelpers).
 #    It creates a Model and a View and communicates with both
@@ -29,8 +29,6 @@ HEIGHT_OF_DISC_IN_TRAY = 16
 COLOR_GREEN = (0, 255, 0)
 COLOR_WHITE = (200, 200, 200)
 COLOR_BLACK = (0, 0, 0)
-COLOR_SCORE = (4, 142, 67)
-COLOR_BRIGHT_GREEN = (57, 255, 20)
 TURN = 'turn'
 NOT_TURN = 'not turn'
 
@@ -189,10 +187,10 @@ class View():
             pygame.draw.circle(self.window, playerColor, center, 32, width=2)
 
             countText = "+" + str(count)
-            if count <= 10:
+            if count < 10:
                 xLoc = center[0] - 17  # positioning for 1-digit numbers
             else:
-                xLoc = center[0] - 27  # positioning for 2-digit numbers
+                xLoc = center[0] - 25  # positioning for 2-digit numbers
             countLoc = (xLoc, center[1] - 13)
 
             self.textSurface = self.basicFont.render(countText, True, playerColor)
@@ -310,21 +308,23 @@ STATE_GAME_OVER = 'game over'
 class ScenePlay(pyghelpers.Scene):
     def __init__(self, window):
         self.window = window
-        self.backButton = pygwidgets.CustomButton(self.window, (5, 720),
-                                                up='images/buttons/backUp.png',
-                                                over='images/buttons/backOver.png',
-                                                down='images/buttons/backDown.png',
-                                                disabled='images/buttons/backDisabled.png')
-        self.newGameButton = pygwidgets.CustomButton(self.window, (415, 720),
-                                                up='images/buttons/newGameUp.png',
-                                                over='images/buttons/newGameOver.png',
-                                                down='images/buttons/newGameDown.png',
-                                                disabled='images/buttons/newGameDisabled.png')
+        self.homeButton = pygwidgets.CustomButton(self.window, (5, 720),
+                                                up='images/buttons/homeUp.png',
+                                                over='images/buttons/homeOver.png',
+                                                down='images/buttons/homeDown.png',
+                                                disabled='images/buttons/homeDisabled.png')
+
+        self.restartButton = pygwidgets.CustomButton(self.window, (415, 720),
+                                                up='images/buttons/restartUp.png',
+                                                over='images/buttons/restartOver.png',
+                                                down='images/buttons/restartDown.png',
+                                                disabled='images/buttons/restartDisabled.png')
 
         self.quitButton = pygwidgets.CustomButton(window, (830, 720),
                                                   up='images/buttons/quitUp.png',
                                                   over='images/buttons/quitOver.png',
-                                                  down='images/buttons/quitDown.png')
+                                                  down='images/buttons/quitDown.png',
+                                                  disabled='images/buttons/quitDisabled.png')
         
         self.whiteScoreRect = pygame.Rect(866, 10, 128, 74)
 
@@ -347,9 +347,9 @@ class ScenePlay(pyghelpers.Scene):
 
 
     def enter(self, dataDict):  # Arrived from start screen or high scores screen
-        # dataDict is a dictionary containing a mode and a level (chosen from start screen)
-        if dataDict is not None: # coming from Choose scene
-            self.gameMode = dataDict['mode']  # HUMAN_VS_HUMAN  or HUMAN_VS_COMPUTER
+        # dataDict is a dictionary containing a level (chosen from start screen)
+        if dataDict is not None: # coming from Home scene
+            self.gameMode = dataDict['mode']  # HUMAN_VS_COMPUTER or HUMAN_VS_HUMAN
             self.level = dataDict['level']  # BEGINNER, AMATEUR, AVERAGE, EXPERT, HUMAN vs HUMAN
 
         if self.gameMode == HUMAN_VS_COMPUTER:
@@ -359,7 +359,8 @@ class ScenePlay(pyghelpers.Scene):
                                                             textColor=WHITE_TEXT,
                                                             justified='center', fontSize=24, width=134)
             self.oModel.setLevel(self.computerSmartness)
-        else:
+
+        else: # HUMAN_VS_HUMAN
             self.levelText = pygwidgets.DisplayText(self.window, (855, 97),
                                                             'Human v Human',
                                                             textColor=WHITE_TEXT,
@@ -378,6 +379,7 @@ class ScenePlay(pyghelpers.Scene):
         self.validMoves = getValidMoves(self.gameBoard, BLACK)  # no need to check for zero moves
         self.state = STATE_START_MOVE
         self.nMoveNumber = 4  # Essentially, 4 moves have been made at the start of each game
+        self.restartButton.disable()  # first move
 
 
     def handleInputs(self, eventsList, keyPressedList):
@@ -386,11 +388,11 @@ class ScenePlay(pyghelpers.Scene):
                 pygame.quit()
                 sys.exit()
 
-            elif self.backButton.handleEvent(event):
-                self.backButton.setIdle()
-                self.goToScene(SCENE_CHOOSE)
+            elif self.homeButton.handleEvent(event):
+                self.homeButton.setIdle()
+                self.goToScene(SCENE_HOME)
 
-            elif self.newGameButton.handleEvent(event):
+            elif self.restartButton.handleEvent(event):
                 self.startGame()   # sets self.turn
 
             elif event.type == pygame.MOUSEBUTTONUP:
@@ -527,8 +529,9 @@ class ScenePlay(pyghelpers.Scene):
 
 
         elif self.state == STATE_COMPUTER_TURN:
-            self.backButton.disable()
-            self.newGameButton.disable()
+            self.homeButton.disable()
+            self.restartButton.disable()
+            self.quitButton.disable()
             onlyOneMove = (len(self.legalMovesList) == 1)
             if (self.computerSmartness == COMPUTER_LEVEL_BEGINNER) or onlyOneMove:
                 # For simple move, pretend to be thinking for a given amount of time
@@ -543,7 +546,7 @@ class ScenePlay(pyghelpers.Scene):
                 self.state = STATE_THINKING_FAKE  #  Make the circular arrow spin
 
             else:  # start real AI stuff
-                #i Use different depths for the different levels
+                # Use different depths for the different levels
                 depth = DEPTH_DICT[self.computerSmartness]
 
                 # Create and start process to do real "artificial intelligence" minimax algorithm for white (computer, maximizing)
@@ -615,8 +618,9 @@ class ScenePlay(pyghelpers.Scene):
                     self.oView.setBoardData(self.gameBoard)
                     self.state = STATE_START_MOVE
 
-            self.backButton.enable()
-            self.newGameButton.enable()
+            self.homeButton.enable()
+            self.restartButton.enable()
+            self.quitButton.enable()
 
     def playRandomApplauseSound(self):
         applauseSound = random.choice(self.soundApplauseList)
@@ -653,7 +657,7 @@ class ScenePlay(pyghelpers.Scene):
                     ok = showCustomYesNoDialog(self.window, theText, baseYes='ok', baseNo='HighScores', locX=200, locY=200)
                     if not ok:  # go to high scores, just to show
                         self.goToScene(SCENE_HIGH_SCORES,
-                                       {'returnScene': SCENE_PLAY, 'level': self.level, 'new high':False,
+                                       {'previousScene': SCENE_PLAY, 'mode':self.gameMode, 'level': self.level, 'new high':False,
                                         'blackScore': blackScore, 'whiteScore': whiteScore,
                                         'winnerColor': 'BLACK', 'gameMovesList': self.gameMovesList})
             else:
@@ -662,7 +666,7 @@ class ScenePlay(pyghelpers.Scene):
                 ok = showCustomYesNoDialog(self.window, theText, baseYes='ok', baseNo='HighScores', locX=200, locY=200)
                 if not ok:  # go to high scores, just to show
                     self.goToScene(SCENE_HIGH_SCORES,
-                                   {'returnScene': SCENE_PLAY, 'level': self.level, 'new high': False,
+                                   {'previousScene': SCENE_PLAY, 'mode':self.gameMode, 'level': self.level, 'new high': False,
                                     'blackScore': blackScore, 'whiteScore': whiteScore,
                                     'winnerColor': 'WHITE', 'gameMovesList': self.gameMovesList})
         else:    # HUMAN_VS_HUMAN:
@@ -698,7 +702,7 @@ class ScenePlay(pyghelpers.Scene):
                                                locY=200)
                     if not ok:  # go to high scores, just to show
                         self.goToScene(SCENE_HIGH_SCORES,
-                                       {'returnScene': SCENE_PLAY, 'level': self.level, 'new high': False,
+                                       {'previousScene': SCENE_PLAY, 'mode':self.gameMode, 'level': self.level, 'new high': False,
                                         'blackScore': blackScore, 'whiteScore': whiteScore,
                                         'winnerColor': winnerColor, 'gameMovesList': self.gameMovesList})
 
@@ -719,15 +723,15 @@ class ScenePlay(pyghelpers.Scene):
 
         if result:  # navigate
             self.goToScene(SCENE_HIGH_SCORES,
-                           {'returnScene': SCENE_PLAY, 'level': self.level, 'new high':True,
+                           {'previousScene': SCENE_PLAY, 'mode':self.gameMode, 'level': self.level, 'new high':True,
                             'blackScore': blackScore, 'whiteScore': whiteScore,
                             'winnerColor': winnerColor, 'gameMovesList': self.gameMovesList})
 
     def draw(self):
         self.window.fill(BACKGROUND_COLOR)
         self.oView.draw()
-        self.backButton.draw()
+        self.homeButton.draw()
         self.quitButton.draw()
         self.levelText.draw()
-        self.newGameButton.draw()
+        self.restartButton.draw()
 

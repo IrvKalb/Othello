@@ -55,11 +55,11 @@ class SceneAbout(pyghelpers.Scene):
         self.fppButton = pygwidgets.CustomButton(window, (454, 724),
                                                   up='images/fppSmall.png')
 
-        self.backButton = pygwidgets.CustomButton(self.window,
+        self.homeButton = pygwidgets.CustomButton(self.window,
                                                  (5, 720),
-                                                 up='images/buttons/backUp.png',
-                                                 down='images/buttons/backDown.png',
-                                                 over='images/buttons/backOver.png',
+                                                 up='images/buttons/homeUp.png',
+                                                 down='images/buttons/homeDown.png',
+                                                 over='images/buttons/homeOver.png',
                                                  enterToActivate=True)
 
         self.quitButton = pygwidgets.CustomButton(window, (830, 720),
@@ -79,8 +79,8 @@ class SceneAbout(pyghelpers.Scene):
             elif self.quitButton.handleEvent(event):
                 self.quit()
 
-            elif self.backButton.handleEvent(event):
-                self.goToScene(SCENE_CHOOSE)
+            elif self.homeButton.handleEvent(event):
+                self.goToScene(SCENE_HOME)
 
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE or event.key == K_q:
@@ -90,10 +90,10 @@ class SceneAbout(pyghelpers.Scene):
         self.window.fill(GREENISH)
 
         pygame.draw.rect(self.window, (246, 247, 251), self.textRect)  # Black border
-        pygame.draw.rect(self.window, (0, 0, 0), self.textRect, 3)  # White background
+        pygame.draw.rect(self.window, (0, 0, 0), self.textRect, 3)  # White homeground
         self.oTitle.draw()
         self.oAboutText.draw()
         self.fppButton.draw()
         self.quitButton.draw()
-        self.backButton.draw()
+        self.homeButton.draw()
 

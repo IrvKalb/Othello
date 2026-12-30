@@ -1,15 +1,12 @@
-# SCENE_CHOOSE
+# SCENE_HOME
 #
 # Presents the user with a choice between different levels of a human vs computer game,
 # or play a human vs human game.
-# The user can also go to the High Scores scene just to look.
+# The user can also go to the About, Rules, or High Scores scene just to look.
 #
 # Uses buttons and radio buttons from the "pygwidgets" library
 
-import random
-import copy
 import sys
-from os import path
 from Constants import *
 from BoardFunctions import writeFile, readFile, fileExists
 import pygame
@@ -19,9 +16,13 @@ import pyghelpers
 
 DATA_FILE_NAME = OTHELLO_FOLDER + 'Settings.txt'
 
-class SceneChoose(pyghelpers.Scene):
+class SceneHome(pyghelpers.Scene):
     def __init__(self, window):
         self.window = window
+
+        self.version = "Version x1.0"
+        self.versionField = pygwidgets.DisplayText(self.window, (5, 5),
+                                                   self.version, fontSize=16, textColor=WHITE_TEXT, justified='left')
 
         self.computerSmartness = self.getSettingsData()
 
@@ -48,18 +49,19 @@ class SceneChoose(pyghelpers.Scene):
                                                     over='images/buttons/playOver.png',
                                                     down='images/buttons/playDown.png')
         self.twoPeople = pygwidgets.Image(window, (630, 340), 'images/twoPeople.png')
-        self.highScores = pygwidgets.CustomButton(window, (5, 720),
-                                                   up='images/buttons/highScoresUp.png',
-                                                   over='images/buttons/highScoresOver.png',
-                                                   down='images/buttons/highScoresDown.png')
+
+        self.about = pygwidgets.CustomButton(window, (5, 720),
+                                             up='images/buttons/aboutUp.png',
+                                             over='images/buttons/aboutOver.png',
+                                             down='images/buttons/aboutDown.png')
         self.rules = pygwidgets.CustomButton(window, (275, 720),
                                                    up='images/buttons/rulesUp.png',
                                                    over='images/buttons/rulesOver.png',
                                                    down='images/buttons/rulesDown.png')
-        self.about = pygwidgets.CustomButton(window, (540, 720),
-                                                   up='images/buttons/aboutUp.png',
-                                                   over='images/buttons/aboutOver.png',
-                                                   down='images/buttons/aboutDown.png')
+        self.highScores = pygwidgets.CustomButton(window, (540, 720),
+                                                  up='images/buttons/highScoresUp.png',
+                                                  over='images/buttons/highScoresOver.png',
+                                                  down='images/buttons/highScoresDown.png')
         self.quitButton = pygwidgets.CustomButton(window, (830, 720),
                                                   up='images/buttons/quitUp.png',
                                                   over='images/buttons/quitOver.png',
@@ -134,7 +136,8 @@ class SceneChoose(pyghelpers.Scene):
 
             elif self.highScores.handleEvent(event):
                 self.highScores.setIdle()
-                self.goToScene(SCENE_HIGH_SCORES, {'returnScene': SCENE_CHOOSE, 'level':self.computerSmartness})
+                self.goToScene(SCENE_HIGH_SCORES, {'previousScene': SCENE_HOME,
+                                                   'mode':HUMAN_VS_COMPUTER, 'level':self.computerSmartness})
 
             elif self.rules.handleEvent(event):
                 self.goToScene(SCENE_RULES)
@@ -159,5 +162,5 @@ class SceneChoose(pyghelpers.Scene):
         self.quitButton.draw()
         self.rules.draw()
         self.about.draw()
-        #self.othelloText.draw()
+        self.versionField.draw()
 

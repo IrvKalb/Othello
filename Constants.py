@@ -15,7 +15,7 @@ gEnableMinimaxDebugOutput = False  ### FOR TESTING: (detailed output) EVENTUALLY
 #gUseAlphaBeta = False  ### FOR TESTING REPEATABILITY  EVENTUALLY SET TO True ###
 
 # Scene keys:
-SCENE_CHOOSE = 'choose'
+SCENE_HOME = 'home'
 SCENE_PLAY = 'play'
 SCENE_HIGH_SCORES = 'high scores'
 SCENE_RULES = 'rules'

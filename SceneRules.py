@@ -23,12 +23,12 @@ class SceneRules(pyghelpers.Scene):
             "The object of the game is to have the majority of your color discs face up on the board at the end of the game.\n\n" + \
             "Black always moves first.\n\n" +\
             "A move consists of 'outflanking' your opponent's disc(s). To outflank means to place a disc on the board so\n" +\
-            "that a row or rows of your opponent's disc(s) is bordered at each end by a disc of your color. \n" +\
+            "that a row or rows of your opponent's disc(s) will be bordered at each end by a disc of your color. \n" +\
             "(A 'row' may be made up of one or more horizontal, vertical, or diagonal discs).\n" +\
             "All outflanked disc(s) will be flipped to your color.\n\n" +\
             "On your turn, if you cannot outflank at least one opposing disc, your turn is forfeited and your opponent moves\n" +\
             "again. However, if at least one move is available to you, there is no way to forfeit your turn. \n\n" +\
-            "All possible moves for each turn are shown as hollow circles.\n\n" +\
+            "All possible moves are shown as hollow circles, with a count of how many discs will flip if that disc is chosen.\n\n" +\
             "All outflanked discs in any one move will be flipped, even if it is to the player's advantage not to flip them.\n\n" +\
             "Once a disc is placed on a square, it can never be moved to another square later in the game.\n\n" +\
             "When it is no longer possible for either player to move, the game is over. The player with the majority of their\n" +\
@@ -44,11 +44,11 @@ class SceneRules(pyghelpers.Scene):
 
         self.textRect = (40, 145, 920, 565)
 
-        self.backButton = pygwidgets.CustomButton(self.window,
+        self.homeButton = pygwidgets.CustomButton(self.window,
                                                  (5, 720),
-                                                 up='images/buttons/backUp.png',
-                                                 down='images/buttons/backDown.png',
-                                                 over='images/buttons/backOver.png',
+                                                 up='images/buttons/homeUp.png',
+                                                 down='images/buttons/homeDown.png',
+                                                 over='images/buttons/homeOver.png',
                                                  enterToActivate=True)
 
         self.quitButton = pygwidgets.CustomButton(window, (830, 720),
@@ -63,8 +63,8 @@ class SceneRules(pyghelpers.Scene):
             if self.quitButton.handleEvent(event):
                 self.quit()
 
-            elif self.backButton.handleEvent(event):
-                self.goToScene(SCENE_CHOOSE)
+            elif self.homeButton.handleEvent(event):
+                self.goToScene(SCENE_HOME)
 
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE or event.key == K_q:
@@ -74,10 +74,10 @@ class SceneRules(pyghelpers.Scene):
     def draw(self):
         self.window.fill(GREENISH)
         pygame.draw.rect(self.window, (246, 247, 251), self.textRect)  # Black border
-        pygame.draw.rect(self.window, (0, 0, 0), self.textRect, 3)  # White background
+        pygame.draw.rect(self.window, (0, 0, 0), self.textRect, 3)  # White homeground
         self.oTitle.draw()
         self.oRulesText.draw()
 
         self.quitButton.draw()
-        self.backButton.draw()
+        self.homeButton.draw()
 

@@ -1,10 +1,10 @@
 # HighScores scene
 
 # This scene shows all the high scores for all four levels and human vs human.
-# It is reachable from both the Choose scene and the Play scene.
-# If it is reached from the Play scene, then the Play scene will send in
+# It is reachable from both the Home scene and the Play scene.
+# If it is reached from the Play scene, then the Play scene may send in
 #     the new high score and allow it to be added to the list.
-# If it is reached from the Choose scene, then it just shows the existing high scores.
+# If it is reached from the Home scene, then it just shows the existing high scores.
 
 import pygwidgets
 import pyghelpers
@@ -19,7 +19,6 @@ class SceneHighScores(pyghelpers.Scene):
         self.window = window
         self.oHighScoresData = HighScoresData(self.window)
 
-        #fontNamex='fonts/Idigital-Medium.otf',
         self.oTitle = pygwidgets.DisplayText(self.window, (0, 45),
                                                    "Winning High Scores", justified='center', width=STATS_WIDTH + PLAYABLE_AREA_WIDTH,
                                                    fontSize=44, fontName='Helvetica',
@@ -64,15 +63,21 @@ class SceneHighScores(pyghelpers.Scene):
                                                 # disabled='images/buttons/resetAllDisabled.png'
                                                  )
 
-        self.backButton = pygwidgets.CustomButton(self.window,
+        self.homeButton = pygwidgets.CustomButton(self.window,
                                                  (5, 720),
-                                                 up='images/buttons/backUp.png',
-                                                 down='images/buttons/backDown.png',
-                                                 over='images/buttons/backOver.png',
-                                                 disabled='images/buttons/backDisabled.png',
+                                                 up='images/buttons/homeUp.png',
+                                                 down='images/buttons/homeDown.png',
+                                                 over='images/buttons/homeOver.png',
+                                                 disabled='images/buttons/homeDisabled.png',
                                                   enterToActivate=True)
 
-        self.writeLogButton = pygwidgets.CustomButton(window, (415, 720),
+        self.playAgainButton = pygwidgets.CustomButton(window, (275, 720),
+                                                  up='images/buttons/playAgainUp.png',
+                                                  over='images/buttons/playAgainOver.png',
+                                                  down='images/buttons/playAgainDown.png',
+                                                  disabled='images/buttons/playAgainDisabled.png')
+
+        self.writeLogButton = pygwidgets.CustomButton(window, (540, 720),
                                                   up='images/buttons/writeLogUp.png',
                                                   over='images/buttons/writeLogOver.png',
                                                   down='images/buttons/writeLogDown.png',
@@ -100,43 +105,48 @@ class SceneHighScores(pyghelpers.Scene):
                                                  'images/highScoresImages/humansOn.png',
                                                  'images/highScoresImages/humansOff.png')
 
+        self.mode = HUMAN_VS_COMPUTER
         self.level = COMPUTER_LEVEL_BEGINNER
+        self.levelToShow = self.level
         self.showData()
 
     def enter(self, dataDict):
         # This scene can be navigated to in two different ways:
-        # The dataDict always contains the scene to return to and the currentLevel
-        # If the scene to return to is the Play scene, then the dataDict also contains:
-        # the 'add' which is True or False, the black and white score, and the winner color
-        self.returnScene = dataDict['returnScene']
-        self.level = dataDict['level']
-        if self.level == COMPUTER_LEVEL_BEGINNER:
+        # The dataDict always contains the scene where we came from and the currentLevel
+        # If the previous scene is the Play scene, then the dataDict also contains:
+        # 'newHigh' which is True or False, the black and white score, and the winner color
+        self.previousScene = dataDict['previousScene']
+        self.mode = dataDict['mode']  # HUMAN_VS_COMPUTER or HUMAN_HUMAN
+        self.level = dataDict['level']  # so we can return to the same level
+        self.levelToShow = self.level  # The level that is currently being displayed in the high scores
+
+        if self.levelToShow == COMPUTER_LEVEL_BEGINNER:
             self.oBeginner.setSelectedRadioButton()
-        elif self.level == COMPUTER_LEVEL_AMATEUR:
+        elif self.levelToShow == COMPUTER_LEVEL_AMATEUR:
             self.oAmateur.setSelectedRadioButton()
-        elif self.level == COMPUTER_LEVEL_AVERAGE:
+        elif self.levelToShow == COMPUTER_LEVEL_AVERAGE:
             self.oAverage.setSelectedRadioButton()
-        elif self.level == COMPUTER_LEVEL_EXPERT:
+        elif self.levelToShow == COMPUTER_LEVEL_EXPERT:
             self.oExpert.setSelectedRadioButton()
-        elif self.level == HUMAN_HUMAN:
+        elif self.levelToShow == HUMAN_HUMAN:
             self.oHumans.setSelectedRadioButton()
 
-
-        if self.returnScene == SCENE_CHOOSE:
-            self.writeLogButton.disable()
-        else:     # Coming from the Play Scene.
+        if self.previousScene == SCENE_HOME:
+            self.writeLogButton.disable()  # Nothing to write out
+            self.playAgainButton.disable()
+        elif self.previousScene == SCENE_PLAY:    # Coming from the Play Scene.
             self.gameMovesList = dataDict['gameMovesList']
             self.blackScore = dataDict['blackScore']
             self.whiteScore = dataDict['whiteScore']
             self.winnerColor = dataDict['winnerColor']
             self.newHigh = dataDict['new high']  # True or False
-            if not self.newHigh:
-                 self.writeLogButton.disable()
+            self.mode = dataDict['mode']  # HUMAN_VS_COMPUTER or HUMAN_HUMAN
+            self.TESTING_LEVEL = dataDict['level']  # The level that was just played
+            self.writeLogButton.enable()
+            self.playAgainButton.enable()
 
-            else:  # Record new high
-                self.writeLogButton.enable()
-
-                if self.level == HUMAN_HUMAN:
+            if self.newHigh:   # Allow player to record the score
+                if self.mode == HUMAN_HUMAN:
                     if self.winnerColor == 'BLACK':
                         self.winningScore = self.blackScore
                         self.losingScore = self.whiteScore
@@ -151,7 +161,7 @@ class SceneHighScores(pyghelpers.Scene):
                 self.showData()
                 self.draw()  # draw before showing dialog
 
-                if self.level == HUMAN_HUMAN:
+                if self.mode == HUMAN_HUMAN:
                     dialogQuestion = (f"To record {self.winnerColor}'s winning score of {self.winningScore} to {self.losingScore},\n" +
                                          'please enter the name of the winning player:')
 
@@ -172,7 +182,7 @@ class SceneHighScores(pyghelpers.Scene):
 
     def showData(self):
         # Get the scores, names, and date and show them in the fields
-        winScoresList, loseScoresList, namesList, datesList = self.oHighScoresData.getData(self.level)
+        winScoresList, loseScoresList, namesList, datesList = self.oHighScoresData.getData(self.levelToShow)
         self.oScoresWinnerField.setValue(winScoresList)
         self.oScoresLoserField.setValue(loseScoresList)
         self.oNamesField.setValue(namesList)
@@ -185,8 +195,12 @@ class SceneHighScores(pyghelpers.Scene):
             if self.quitButton.handleEvent(event):
                 self.quit()
 
-            elif self.backButton.handleEvent(event):
-                self.goToScene(self.returnScene)
+            elif self.homeButton.handleEvent(event):
+                self.goToScene(SCENE_HOME)
+
+            elif self.playAgainButton.handleEvent(event):
+                dataDict = {'mode': self.mode, 'level': self.level}
+                self.goToScene(SCENE_PLAY, dataDict)
 
             elif self.writeLogButton.handleEvent(event):
                 self.writeLogButton.disable()  # Only allow to write the log file once per game
@@ -207,23 +221,23 @@ class SceneHighScores(pyghelpers.Scene):
                     self.showData()
 
             elif self.oBeginner.handleEvent(event):
-                self.level = COMPUTER_LEVEL_BEGINNER
+                self.levelToShow = COMPUTER_LEVEL_BEGINNER
                 self.showData()
 
             elif self.oAmateur.handleEvent(event):
-                self.level = COMPUTER_LEVEL_AMATEUR
+                self.levelToShow = COMPUTER_LEVEL_AMATEUR
                 self.showData()
 
             elif self.oAverage.handleEvent(event):
-                self.level = COMPUTER_LEVEL_AVERAGE
+                self.levelToShow = COMPUTER_LEVEL_AVERAGE
                 self.showData()
 
             elif self.oExpert.handleEvent(event):
-                self.level = COMPUTER_LEVEL_EXPERT
+                self.levelToShow = COMPUTER_LEVEL_EXPERT
                 self.showData()
 
             elif self.oHumans.handleEvent(event):
-                self.level = HUMAN_HUMAN
+                self.levelToShow = HUMAN_HUMAN
                 self.showData()
 
             if event.type == pygame.KEYDOWN:
@@ -231,6 +245,7 @@ class SceneHighScores(pyghelpers.Scene):
                     self.quit()
 
                 if event.key == pygame.K_p:
+                    dataDict = {'mode': self.mode, 'level': self.level}
                     self.goToScene(SCENE_PLAY)
 
 
@@ -306,8 +321,9 @@ class SceneHighScores(pyghelpers.Scene):
         self.resetAllButton.draw()
 
         self.quitButton.draw()
+        self.playAgainButton.draw()
         self.writeLogButton.draw()
-        self.backButton.draw()
+        self.homeButton.draw()
 
     def respond(self, dataDict):
         requestID = dataDict['requestID']

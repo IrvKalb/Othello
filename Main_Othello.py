@@ -13,7 +13,7 @@
 #         http://pyghelpers.readthedocs.io
 
 # This program uses concepts from my "pyghelpers" module
-#     (which includes the SceneMgr)for managing scenes.
+#     which includes the SceneMgr for managing scenes.
 # The Scene Manager will call the current scene's handleEvent() and draw() methods,
 # and  also handles switching between scenes.
 
@@ -23,7 +23,7 @@ import pygame
 import pyghelpers
 import sys
 from Constants import *
-from SceneChoose import *
+from SceneHome import *
 from ScenePlay import *
 from SceneHighScores import *
 from SceneRules import *
@@ -42,9 +42,9 @@ def main():
 
 	# 5 - Initialize variables
 	# Instantiate all scenes and store them into a dictionary
-	scenesDict = {SCENE_CHOOSE: SceneChoose(window),
+	scenesDict = {SCENE_HOME: SceneHome(window),
 	                     SCENE_HIGH_SCORES: SceneHighScores(window),
-			             SCENE_PLAY: ScenePlay(window),
+	                     SCENE_PLAY: ScenePlay(window),
 	                     SCENE_RULES: SceneRules(window),
 	                     SCENE_ABOUT: SceneAbout(window)}
 
