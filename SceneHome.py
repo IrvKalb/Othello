@@ -20,7 +20,7 @@ class SceneHome(pyghelpers.Scene):
     def __init__(self, window):
         self.window = window
 
-        self.version = "Version x1.0"
+        self.version = "Version 1.0"
         self.versionField = pygwidgets.DisplayText(self.window, (5, 5),
                                                    self.version, fontSize=16, textColor=WHITE_TEXT, justified='left')
 
