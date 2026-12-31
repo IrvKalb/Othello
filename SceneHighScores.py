@@ -116,9 +116,9 @@ class SceneHighScores(pyghelpers.Scene):
         # If the previous scene is the Play scene, then the dataDict also contains:
         # 'newHigh' which is True or False, the black and white score, and the winner color
         self.previousScene = dataDict['previousScene']
-        self.mode = dataDict['mode']  # HUMAN_VS_COMPUTER or HUMAN_HUMAN
+        self.mode = dataDict['mode']  # HUMAN_VS_COMPUTER or HUMAN_VS_HUMAN
         self.level = dataDict['level']  # so we can return to the same level
-        self.levelToShow = self.level  # The level that is currently being displayed in the high scores
+        self.levelToShow = self.level  # The level (tab) to be displayed in the high scores
 
         if self.levelToShow == COMPUTER_LEVEL_BEGINNER:
             self.oBeginner.setSelectedRadioButton()
@@ -140,13 +140,12 @@ class SceneHighScores(pyghelpers.Scene):
             self.whiteScore = dataDict['whiteScore']
             self.winnerColor = dataDict['winnerColor']
             self.newHigh = dataDict['new high']  # True or False
-            self.mode = dataDict['mode']  # HUMAN_VS_COMPUTER or HUMAN_HUMAN
-            self.TESTING_LEVEL = dataDict['level']  # The level that was just played
+            self.mode = dataDict['mode']  # HUMAN_VS_COMPUTER or HUMAN_VS_HUMAN
             self.writeLogButton.enable()
             self.playAgainButton.enable()
 
             if self.newHigh:   # Allow player to record the score
-                if self.mode == HUMAN_HUMAN:
+                if self.mode == HUMAN_VS_HUMAN:
                     if self.winnerColor == 'BLACK':
                         self.winningScore = self.blackScore
                         self.losingScore = self.whiteScore
@@ -161,7 +160,7 @@ class SceneHighScores(pyghelpers.Scene):
                 self.showData()
                 self.draw()  # draw before showing dialog
 
-                if self.mode == HUMAN_HUMAN:
+                if self.mode == HUMAN_VS_HUMAN:
                     dialogQuestion = (f"To record {self.winnerColor}'s winning score of {self.winningScore} to {self.losingScore},\n" +
                                          'please enter the name of the winning player:')
 
@@ -210,7 +209,7 @@ class SceneHighScores(pyghelpers.Scene):
                 dialogText = 'Are you sure you want to\nreset the HIGH SCORES for this level?'
                 confirmed = showCustomYesNoDialog(self.window, dialogText, 'ok', 'cancel')
                 if confirmed:
-                    self.oHighScoresData.resetLevel(self.level)
+                    self.oHighScoresData.resetLevel(self.levelToShow)
                     self.showData()
 
             elif self.resetAllButton.handleEvent(event):

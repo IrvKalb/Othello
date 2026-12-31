@@ -651,7 +651,7 @@ class ScenePlay(pyghelpers.Scene):
 
             if playerWins:
                 if blackScore > self.lowestScore:
-                    self.offerToUpdateHighScores(blackScore, whiteScore, 'BLACK')
+                    self.offerToUpdateHighScores(HUMAN_VS_COMPUTER, blackScore, whiteScore, 'BLACK')
                 else:
                     theText = 'You won ... but your score is too low to get on the \nhigh scores list.  Try again.'
                     ok = showCustomYesNoDialog(self.window, theText, baseYes='ok', baseNo='HighScores', locX=200, locY=200)
@@ -675,7 +675,7 @@ class ScenePlay(pyghelpers.Scene):
                 theText = f"It was a tie: {blackScore} to {whiteScore}!  \nNeither player gets added to the high scores list."
                 dontCare = showCustomYesNoDialog(self.window, theText, baseYes='ok', baseNo=None, locX=200, locY=200)
 
-            else:  # HUMAN vs COMPUTER
+            else:  # Winner
                 if blackScore > whiteScore:
                     winnerColor = 'BLACK'
                     self.oView.setMessageText(f'BLACK wins: {blackScore} to {whiteScore}!')
@@ -695,7 +695,7 @@ class ScenePlay(pyghelpers.Scene):
                         addToHighScores = False
 
                 if addToHighScores:
-                    self.offerToUpdateHighScores(blackScore, whiteScore, winnerColor)
+                    self.offerToUpdateHighScores(HUMAN_VS_HUMAN, blackScore, whiteScore, winnerColor)
                 else:
                     theText = "This score is too low to get on the high scores list."
                     ok = showCustomYesNoDialog(self.window, theText, baseYes='ok', baseNo='HighScores', locX=200,
@@ -709,8 +709,8 @@ class ScenePlay(pyghelpers.Scene):
         self.oView.setTurn(None)  # gray out both score boxes
         self.state = STATE_GAME_OVER
 
-    def offerToUpdateHighScores(self, blackScore, whiteScore, winnerColor):
-        if self.gameMode == HUMAN_VS_COMPUTER:
+    def offerToUpdateHighScores(self, mode, blackScore, whiteScore, winnerColor):
+        if mode == HUMAN_VS_COMPUTER:
             dialogText = 'Congrats, this score qualifies you for the high scores list!'
             dialogText = dialogText + \
                             '\nDo you want add your name to the list?'
